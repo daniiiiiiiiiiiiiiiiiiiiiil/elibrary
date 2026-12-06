@@ -425,12 +425,30 @@ paths:
       responses:
         '200':
           description: Успешный ответ
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Token'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/logout:
+    post:
+      tags:
+      - Аккаунт
+      operationId: logout
+      summary: Отозвать текущий JWT
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Токен отозван, тело ответа отсутствует
         '401':
           $ref: '#/components/responses/Unauthorized'
   /api/users/me:
@@ -448,6 +466,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/users/me/password:
+    patch:
+      tags:
+      - Аккаунт
+      operationId: changePassword
+      summary: Изменить свой пароль и завершить все свои сеансы
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: Пароль изменён, для продолжения требуется вход
+        '400':
+          description: Некорректное тело, неверный текущий пароль или совпадение паролей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /api/users/me/books:
@@ -900,6 +943,23 @@ components:
       required:
       - email
       - password
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      properties:
+        current_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+        new_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+      required:
+      - current_password
+      - new_password
     Token:
       type: object
       additionalProperties: false
@@ -987,7 +1047,12 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Unauthorized:
-      description: Токен отсутствует, недействителен или истёк, либо неверны данные входа
+      description: Токен отсутствует, недействителен, отозван или истёк, либо неверны данные входа
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
       content:
         application/json:
           schema:

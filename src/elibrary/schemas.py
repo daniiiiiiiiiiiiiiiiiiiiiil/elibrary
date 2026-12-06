@@ -79,6 +79,11 @@ class Register(Login):
     name: Name
 
 
+class PasswordChange(Input):
+    current_password: Password
+    new_password: Password
+
+
 class CollectionCreate(Input):
     book_id: Id
     status: ReadingStatus = "planned"

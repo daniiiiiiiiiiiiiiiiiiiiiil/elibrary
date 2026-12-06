@@ -7,7 +7,10 @@ from .catalog import BOOK_DETAILS, book_result, require
 from .database import DB
 from .errors import problem, save
 from .models import Book, User, UserBook
-from .security import EXPIRES_IN, INVALID_CREDENTIALS, Reader, find_user, hash_password, issue_token, valid_password
+from .security import (
+    EXPIRES_IN, INVALID_CREDENTIALS, ActiveSession, Reader, find_user,
+    hash_password, issue_token, revoke_session, valid_password,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -21,11 +24,35 @@ def register(data: s.Register, db: DB) -> s.UserResult:
 
 
 @router.post("/auth/login")
-def login(data: s.Login, db: DB) -> s.Token:
+def login(data: s.Login, db: DB, response: Response) -> s.Token:
     user = find_user(db, data.email)
     if not valid_password(data.password, user.password_hash if user else None):
         raise problem(401, INVALID_CREDENTIALS)
-    return s.Token(access_token=issue_token(user.id), expires_in=EXPIRES_IN)
+    response.headers["Cache-Control"] = "no-store"
+    return s.Token(access_token=issue_token(user), expires_in=EXPIRES_IN)
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(db: DB, session: ActiveSession):
+    revoke_session(db, session)
+    save(db)
+    return Response(status_code=204)
+
+
+@router.patch("/users/me/password", status_code=204)
+def change_password(data: s.PasswordChange, db: DB, session: ActiveSession):
+    # Re-read after acquiring the lock so concurrent changes cannot reuse an old version.
+    user = db.get(User, session.user.id, populate_existing=True, with_for_update=True)
+    if user is None or user.token_version != session.token_version:
+        raise problem(401, INVALID_CREDENTIALS)
+    if not valid_password(data.current_password, user.password_hash):
+        raise problem(400, "Текущий пароль неверен")
+    if data.current_password == data.new_password:
+        raise problem(400, "Новый пароль должен отличаться от текущего")
+    user.password_hash = hash_password(data.new_password)
+    user.token_version += 1
+    save(db)
+    return Response(status_code=204)
 
 
 @router.get("/users/me")
