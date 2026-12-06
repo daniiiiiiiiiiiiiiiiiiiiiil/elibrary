@@ -2,9 +2,42 @@
 
 Веб-приложение для поиска книг и ведения личной коллекции. API поддерживает управление каталогом. PostgreSQL хранит книги, авторов, жанры, аккаунты и статусы чтения.
 
-## Локальный запуск
+## Запуск в Docker
 
-Требуются Python 3.12, [uv](https://docs.astral.sh/uv/) и Docker Compose. Из корня репозитория подготовьте локальный файл окружения. Первый запуск создаёт случайные значения для PostgreSQL и JWT.
+Требуется Docker Compose v2. Из корня репозитория подготовьте `.env` по примеру [.env.example](.env.example). Для нового окружения можно сгенерировать случайные значения для PostgreSQL и JWT следующей командой.
+
+```bash
+if [ ! -e .env ]; then
+  (umask 077; python3 -c 'from secrets import token_urlsafe; print("POSTGRES_PASSWORD=" + token_urlsafe(24)); print("JWT_SECRET=" + token_urlsafe(48))' > .env)
+fi
+docker compose up -d --build --wait
+docker compose exec -T backend python -m elibrary.seed
+```
+
+Nginx принимает запросы на `127.0.0.1:8769`. Можно переопределить `APP_BIND` и `APP_PORT` через `.env`. Веб-интерфейс обслуживается по `/`, REST API — по `/api/`, Swagger UI — по `/docs`, проверка подключения к базе — по `/ready`.
+
+```bash
+curl -fsS http://127.0.0.1:8769/ready
+curl -fsS 'http://127.0.0.1:8769/api/books?limit=2'
+docker compose ps --all
+```
+
+Compose сначала ждёт готовности PostgreSQL, затем запускает одноразовый контейнер `migrate`. После успешного применения миграций стартуют `backend`, `frontend` и `gateway`. Данные сохраняются в именованном томе `pgdata` при `docker compose down` и следующем запуске. Для разработки и DBeaver база доступна только на локальном интерфейсе через `POSTGRES_PORT` (по умолчанию 55432). Внутри Compose бэкенд обращается к `db:5432`, а фронтенд к `http://backend:8000`.
+
+Иллюстрация развёртывания описана в [PlantUML](docs/deployment.puml). Dockerfile бэкенда и фронтенда находятся в каталоге [docker](docker/). Исходники и зависимости из `uv.lock` входят в образы через список разрешённых путей в `.dockerignore`.
+
+Если сборка выполняется за прокси с собственным доверенным CA, подключите его через BuildKit. Укажите файл полного набора доверенных сертификатов, включая сертификат прокси.
+
+```bash
+BUILD_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
+  docker compose -f docker-compose.yml -f docker/compose.build-ca.yml up -d --build --wait
+```
+
+Для браузерной проверки контейнеров используйте сценарий из раздела «Веб-интерфейс» с аргументом `--base-url http://127.0.0.1:8769`. Тот же аргумент поддерживают сценарии `scripts/demo_api.py` и `scripts/demo_auth.py`.
+
+## Локальный запуск без контейнеров приложения
+
+Требуются Python 3.12, [uv](https://docs.astral.sh/uv/) и Docker Compose. PostgreSQL запускается в Docker, а интерфейс и API — в одном процессе. Если `.env` отсутствует, выполните команды ниже для генерации значений.
 
 ```bash
 if [ ! -e .env ]; then
@@ -65,7 +98,7 @@ unset DEMO_ADMIN_PASSWORD
 
 ## Веб-интерфейс
 
-Jinja2 рендерит каталог, карточку книги, регистрацию, вход, коллекцию и аккаунт. Маршруты веб-интерфейса обращаются к существующим REST-обработчикам через HTTPX ASGITransport внутри того же приложения. Каталог передаёт `search`, `author_id`, `genre_id` и параметры страницы в `GET /api/books`. После успешных изменений формы используют перенаправление HTTP 303.
+Jinja2 рендерит каталог, карточку книги, регистрацию, вход, коллекцию и аккаунт. В Docker маршруты веб-интерфейса обращаются к бэкенду по HTTP через сеть Compose. При локальном запуске в одном процессе используется HTTPX ASGITransport. Каталог передаёт `search`, `author_id`, `genre_id` и параметры страницы в `GET /api/books`. После успешных изменений формы используют перенаправление HTTP 303.
 
 JWT хранится в HttpOnly-cookie с SameSite=Lax. При HTTPS также используется Secure. Формы проверяют CSRF-токен. Серверное завершение сеанса и смена пароля используют существующие маршруты API.
 
@@ -95,3 +128,5 @@ uv run --locked --with playwright python scripts/demo_ui.py --screenshots /tmp/e
 | [docs/lab3-auth-demo.pptx](docs/lab3-auth-demo.pptx) | Лабораторная № 3, демонстрация входа, выхода и смены пароля |
 | [docs/lab4-ui-report.docx](docs/lab4-ui-report.docx) | Лабораторная № 4, интерфейс, шаблоны и скриншоты |
 | [docs/lab4-ui-demo.pptx](docs/lab4-ui-demo.pptx) | Лабораторная № 4, демонстрация пользовательских сценариев |
+| [docs/lab5-final-report.docx](docs/lab5-final-report.docx) | Итоговый отчёт, архитектура, контейнеризация и OpenAPI |
+| [docs/lab5-final-demo.pptx](docs/lab5-final-demo.pptx) | Демонстрация контейнерного приложения |

@@ -1,0 +1,20 @@
+# Allow only the build inputs into the build context.
+**
+!pyproject.toml
+!uv.lock
+!src/
+!src/elibrary/
+!src/elibrary/*.py
+!src/elibrary/templates/
+!src/elibrary/templates/*.html
+!src/elibrary/static/
+!src/elibrary/static/*.css
+!src/elibrary/static/*.png
+!src/elibrary/static/*.webp
+!api/
+!api/openapi.yaml
+!db/
+!db/migrations/
+!db/migrations/*.sql
+!docker/
+!docker/*.Dockerfile

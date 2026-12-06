@@ -1,0 +1,24 @@
+@startuml
+title Развёртывание Читальни
+top to bottom direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam backgroundColor #F7F8FB
+skinparam componentStyle rectangle
+
+actor "Браузер\nили клиент API" as Browser
+node "Docker Compose" {
+  component "gateway\nNginx" as Gateway
+  component "frontend\nFastAPI + Jinja2" as Frontend
+  component "backend\nREST API + SQLAlchemy" as Backend
+  component "migrate\nОднократный запуск SQL" as Migrate
+  database "db\nPostgreSQL 15" as Database
+  storage "pgdata" as Volume
+}
+Browser -down-> Gateway : HTTP, порт 8769
+Gateway -down-> Frontend : HTML и статика
+Gateway -down-> Backend : /api/, /docs
+Frontend -right-> Backend : REST / JSON
+Backend -down-> Database : SQL, порт 5432
+Migrate .right.> Database : Миграции
+Database -right-> Volume : Данные
+@enduml

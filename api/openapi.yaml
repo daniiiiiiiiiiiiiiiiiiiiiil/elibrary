@@ -17,6 +17,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+  /ready:
+    get:
+      tags:
+      - Сервис
+      operationId: readiness
+      summary: Проверка подключения API к PostgreSQL
+      responses:
+        '200':
+          description: PostgreSQL отвечает
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ready
+        '503':
+          description: PostgreSQL недоступна
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    const: service_unavailable
+                  message:
+                    type: string
   /api/books:
     get:
       tags:
@@ -71,6 +100,8 @@ paths:
                 $ref: '#/components/schemas/BookPage'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags:
       - Книги
@@ -98,6 +129,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/books/{id}:
     parameters:
     - $ref: '#/components/parameters/ResourceId'
@@ -117,6 +150,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     patch:
       tags:
       - Книги
@@ -146,6 +181,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags:
       - Книги
@@ -165,6 +202,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/authors:
     get:
       tags:
@@ -180,6 +219,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Author'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags:
       - Авторы
@@ -207,6 +248,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/authors/{id}:
     parameters:
     - $ref: '#/components/parameters/ResourceId'
@@ -226,6 +269,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     patch:
       tags:
       - Авторы
@@ -255,6 +300,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags:
       - Авторы
@@ -274,6 +321,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/genres:
     get:
       tags:
@@ -289,6 +338,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Genre'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags:
       - Жанры
@@ -318,6 +369,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/genres/{id}:
     parameters:
     - $ref: '#/components/parameters/ResourceId'
@@ -337,6 +390,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     patch:
       tags:
       - Жанры
@@ -368,6 +423,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags:
       - Жанры
@@ -387,6 +444,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/auth/register:
     post:
       tags:
@@ -410,6 +469,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/auth/login:
     post:
       tags:
@@ -438,6 +499,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/auth/logout:
     post:
       tags:
@@ -451,6 +514,8 @@ paths:
           description: Токен отозван, тело ответа отсутствует
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/users/me:
     get:
       tags:
@@ -468,6 +533,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/users/me/password:
     patch:
       tags:
@@ -493,6 +560,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/users/me/books:
     get:
       tags:
@@ -521,6 +590,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags:
       - Личная библиотека
@@ -549,6 +620,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/users/me/books/{book_id}:
     parameters:
     - $ref: '#/components/parameters/CollectionBookId'
@@ -572,6 +645,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     patch:
       tags:
       - Личная библиотека
@@ -598,6 +673,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags:
       - Личная библиотека
@@ -614,6 +691,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   parameters:
     ResourceId:
@@ -1075,6 +1154,18 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    ServiceUnavailable:
+      description: API или PostgreSQL временно недоступны
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                const: service_unavailable
+              message:
+                type: string
   securitySchemes:
     bearerAuth:
       type: http

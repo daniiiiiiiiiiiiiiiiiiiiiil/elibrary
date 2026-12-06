@@ -1,5 +1,6 @@
 """Server-rendered client of the library's REST API."""
 import asyncio
+import os
 import re
 from hmac import compare_digest
 from pathlib import Path
@@ -8,8 +9,9 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 WEB_DIR = Path(__file__).parent
@@ -28,6 +30,16 @@ NOTICES = {
 PAGE_SIZE = 12
 
 
+@router.get("/_health")
+def web_health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+def install_web(app: FastAPI):
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+    app.include_router(router)
+
+
 class APIError(Exception):
     def __init__(self, status: int, message: str):
         self.status = status
@@ -40,12 +52,21 @@ class LibraryAPI:
         self.token = token
 
     async def request(self, method: str, path: str, **kwargs):
-        response = await self.client.request(method, "/api" + path, **kwargs)
+        try:
+            response = await self.client.request(method, "/api" + path, **kwargs)
+        except httpx.RequestError as error:
+            raise APIError(503, "Сервис временно недоступен. Попробуйте позже.") from error
+        if response.status_code >= 500:
+            raise APIError(503, "Сервис временно недоступен. Попробуйте позже.")
+        try:
+            payload = response.json() if response.content else None
+        except ValueError as error:
+            raise APIError(502, "Не удалось получить данные. Попробуйте позже.") from error
         if response.is_error:
-            if response.status_code >= 500:
-                raise APIError(503, "Сервис временно недоступен. Попробуйте позже.")
-            raise APIError(response.status_code, response.json().get("message", "Запрос не выполнен."))
-        return response.json() if response.content else None
+            message = payload.get("message") if isinstance(payload, dict) else None
+            raise APIError(response.status_code, message or "Запрос не выполнен.")
+        return payload
+
 
     async def user(self):
         if not self.token:
@@ -63,8 +84,12 @@ async def api_client(request: Request):
     if token and not re.fullmatch(r"[A-Za-z0-9._-]+", token):
         token = None
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    transport = httpx.ASGITransport(app=request.app, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://library.internal", headers=headers) as client:
+    base_url = os.getenv("API_BASE_URL")
+    transport = None if base_url else httpx.ASGITransport(app=request.app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(
+        transport=transport, base_url=base_url or "http://library.internal", headers=headers,
+        timeout=httpx.Timeout(8, connect=3), trust_env=False,
+    ) as client:
         yield LibraryAPI(client, token)
 
 
