@@ -130,3 +130,5 @@ uv run --locked --with playwright python scripts/demo_ui.py --screenshots /tmp/e
 | [docs/lab4-ui-demo.pptx](docs/lab4-ui-demo.pptx) | Лабораторная № 4, демонстрация пользовательских сценариев |
 | [docs/lab5-final-report.docx](docs/lab5-final-report.docx) | Итоговый отчёт, архитектура, контейнеризация и OpenAPI |
 | [docs/lab5-final-demo.pptx](docs/lab5-final-demo.pptx) | Демонстрация контейнерного приложения |
+| [docs/final-project-report.docx](docs/final-project-report.docx) | Сводный отчёт о стеке, архитектуре, решениях и ходе работы |
+| [docs/final-project-presentation.pptx](docs/final-project-presentation.pptx) | Сводная презентация о стеке, архитектуре и технических решениях |
