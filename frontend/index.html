@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Library — Интерактивный книжный магазин и библиотека</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Фоновые анимации -->
+  <div class="bg-animation">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="floating-icon icon-1">📖</div>
+    <div class="floating-icon icon-2">✨</div>
+    <div class="floating-icon icon-3">📚</div>
+    <div class="floating-icon icon-4">🌸</div>
+    <div class="floating-icon icon-5">⭐</div>
+  </div>
+
+  <!-- ЭКРАН РЕГИСТРАЦИИ / ВХОДА -->
+  <div id="authScreen" class="auth-screen" style="position: relative; z-index: 10;">
+    <div class="auth-card animate-pop">
+      <div class="auth-logo">📚 E-Library</div>
+      <p class="auth-subtitle">Войдите или создайте аккаунт, чтобы открыть каталог, читалку и заказы</p>
+
+      <div class="auth-switcher">
+        <button type="button" class="auth-switch-btn active" id="btnShowReg" onclick="toggleAuthMode('register')">Регистрация</button>
+        <button type="button" class="auth-switch-btn" id="btnShowLogin" onclick="toggleAuthMode('login')">Вход</button>
+      </div>
+
+      <form id="registerForm" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Ваше имя</label>
+          <input type="text" id="regName" required placeholder="Александр" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="regEmail" required placeholder="reader@mail.ru" />
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="regPassword" required placeholder="Придумайте пароль" />
+        </div>
+        <button type="submit" class="btn-primary w-full">Зарегистрироваться и перейти в каталог</button>
+      </form>
+
+      <form id="loginForm" style="display: none;" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required placeholder="reader@mail.ru" />
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn-primary w-full">Войти в аккаунт</button>
+      </form>
+
+      <div class="auth-demo-hint">
+        <button type="button" class="btn-ghost-sm" onclick="quickDemoLogin()">⚡ Быстрый демо-вход в 1 клик</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+  <div id="appScreen" style="display: none; position: relative; z-index: 10;">
+    <header>
+      <div class="logo" onclick="resetAndGoHome()" title="На главную каталога">
+        <span>📚 E-Library</span>
+        <span class="logo-badge">3.0</span>
+      </div>
+
+      <div class="user-panel">
+        <button type="button" class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Переключить тему (Светлая / Тёмная)">🌙</button>
+
+        <button type="button" class="icon-btn" onclick="switchTab('favorites')" title="Избранные книги">
+          ❤️ <span class="mini-counter" id="headerFavCount">0</span>
+        </button>
+
+        <button type="button" class="cart-header-btn" onclick="openCartDrawer()" title="Открыть корзину">
+          🛒 <span class="cart-label">Корзина</span>
+          <span class="cart-badge" id="cartCount">0</span>
+        </button>
+
+        <span class="user-badge" id="userNameDisplay" onclick="openProfileModal()" style="cursor: pointer;" title="Нажмите, чтобы изменить профиль">👤 Читатель</span>
+        <button type="button" class="btn-outline btn-sm" onclick="logout()">Выйти</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="catalog" onclick="switchTab('catalog')">📖 Каталог книг</button>
+        <button type="button" class="tab" data-tab="favorites" onclick="switchTab('favorites')">❤️ Избранное (<span id="favBooksCount">0</span>)</button>
+        <button type="button" class="tab" data-tab="my-books" onclick="switchTab('my-books')">🛍️ Мои книги (<span id="myBooksCount">0</span>)</button>
+      </div>
+
+      <!-- ВКЛАДКА КАТАЛОГА -->
+      <section id="catalogView">
+        <!-- Баннер Книга дня -->
+        <div class="spotlight-banner" id="spotlightBanner"></div>
+
+        <!-- Быстрые фильтры-чипсы -->
+        <div class="quick-chips" id="quickChips">
+          <button type="button" class="chip active" data-chip="all" onclick="applyQuickChip('all', this)">✨ Все издания</button>
+          <button type="button" class="chip" data-chip="Книга" onclick="applyQuickChip('Книга', this)">📚 Книги</button>
+          <button type="button" class="chip" data-chip="Манга" onclick="applyQuickChip('Манга', this)">🇯🇵 Манга</button>
+          <button type="button" class="chip" data-chip="Аниме" onclick="applyQuickChip('Аниме', this)">🌸 Аниме / Ранобэ</button>
+          <button type="button" class="chip" data-chip="top" onclick="applyQuickChip('top', this)">🔥 Хиты 4.9+ ★</button>
+          <button type="button" class="chip" data-chip="budget" onclick="applyQuickChip('budget', this)">💸 До 800 ₽</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-wrapper">
+            <input type="text" id="searchInput" class="search-input" placeholder="Поиск по названию, автору или жанру..." oninput="filterBooks()" />
+            <button type="button" id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()" style="display: none;" title="Очистить поиск">✕</button>
+          </div>
+
+          <select id="genreFilter" class="filter-select" onchange="filterBooks()">
+            <option value="">Все жанры</option>
+          </select>
+
+          <select id="typeFilter" class="filter-select" onchange="filterBooks()">
+            <option value="">Все типы</option>
+            <option value="Книга">📚 Книги</option>
+            <option value="Манга">🇯🇵 Манга</option>
+            <option value="Аниме">🌸 Аниме / Ранобэ</option>
+          </select>
+
+          <select id="ratingFilter" class="filter-select" onchange="filterBooks()">
+            <option value="">Любой рейтинг</option>
+            <option value="4.5">★ 4.5 и выше</option>
+            <option value="4.8">★ 4.8 и выше</option>
+            <option value="5">★ Только 5.0</option>
+          </select>
+
+          <select id="priceSort" class="filter-select" onchange="filterBooks()">
+            <option value="">Сортировка</option>
+            <option value="rating">По рейтингу</option>
+            <option value="asc">Сначала дешевые</option>
+            <option value="desc">Сначала дорогие</option>
+            <option value="newest">Сначала новинки</option>
+          </select>
+
+          <button type="button" id="resetFiltersBtn" class="btn-outline btn-sm" onclick="resetFilters()" style="display: none;">Сбросить</button>
+        </div>
+
+        <div class="catalog-meta-bar">
+          <span id="catalogCounter">Найдено изданий: 0</span>
+          <button type="button" class="btn-ghost-sm" onclick="pickRandomBook()">🎲 Случайная книга</button>
+        </div>
+
+        <div class="grid" id="booksGrid"></div>
+      </section>
+
+      <!-- ВКЛАДКА ИЗБРАННОГО -->
+      <section id="favoritesView" style="display: none;">
+        <div class="grid" id="favoritesGrid"></div>
+      </section>
+
+      <!-- ВКЛАДКА МОИХ КНИГ -->
+      <section id="myBooksView" style="display: none;">
+        <div class="reading-stats-bar" id="readingStatsBar"></div>
+        <div class="grid orders-grid" id="myBooksGrid"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>📚 E-Library — интерактивный книжный каталог и читалка</span>
+      <button type="button" class="footer-admin-link" onclick="openAdminLogin()">⚙️ Админ-панель (Ctrl+B)</button>
+    </footer>
+  </div>
+
+  <!-- ВЫДВИЖНАЯ КОРЗИНА (CART DRAWER) -->
+  <div class="drawer-backdrop" id="cartBackdrop" onclick="closeCartDrawer()"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div class="cart-drawer-header">
+      <h2>🛒 Ваша корзина</h2>
+      <button type="button" class="icon-btn" onclick="closeCartDrawer()">✕</button>
+    </div>
+
+    <div class="cart-items-container" id="cartItemsList"></div>
+
+    <div class="cart-drawer-footer" id="cartFooter" style="display: none;">
+      <div class="promo-box">
+        <input type="text" id="promoInput" placeholder="Промокод (READ2026 или START10)" />
+        <button type="button" class="btn-outline btn-sm" onclick="applyPromoCode()">Применить</button>
+      </div>
+      <div id="promoStatus" class="promo-status"></div>
+
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span>Товары (<span id="cartTotalItems">0</span> шт.):</span>
+          <span id="cartSubtotal">0 ₽</span>
+        </div>
+        <div class="summary-row discount-row" id="cartDiscountRow" style="display: none;">
+          <span>Скидка по промокоду:</span>
+          <span id="cartDiscount">-0 ₽</span>
+        </div>
+        <div class="summary-row total-row">
+          <span>Итого к оплате:</span>
+          <span id="cartFinalTotal">0 ₽</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-success w-full" onclick="proceedToCheckout()">Оформить заказ →</button>
+    </div>
+  </aside>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОДРОБНЕЕ / ЧИТАЛКА / ОТЗЫВЫ -->
+  <div class="modal-backdrop" id="bookDetailsModal" onclick="handleBackdropClick(event)">
+    <div class="modal modal-lg">
+      <div class="details-top-bar">
+        <div class="details-tabs">
+          <button type="button" class="details-tab active" id="tabBtnInfo" onclick="switchDetailsTab('info')">📘 О книге и отзывы</button>
+          <button type="button" class="details-tab" id="tabBtnReader" onclick="switchDetailsTab('reader')">📖 Читать отрывок</button>
+        </div>
+        <button type="button" class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <!-- Вкладка 1: Информация и отзывы -->
+      <div id="detailsInfoPane">
+        <div class="book-details-hero" id="bookDetailsHero"></div>
+
+        <div class="reviews-section">
+          <h3>💬 Отзывы читателей (<span id="reviewsCount">0</span>)</h3>
+          <div id="bookReviewsList" class="reviews-list"></div>
+
+          <form class="review-form" onsubmit="submitBookReview(event)">
+            <input type="hidden" id="reviewBookId" />
+            <div class="review-form-row">
+              <select id="reviewRating" required>
+                <option value="5">★★★★★ (5.0 — Отлично)</option>
+                <option value="4">★★★★☆ (4.0 — Хорошо)</option>
+                <option value="3">★★★☆☆ (3.0 — Нормально)</option>
+                <option value="2">★★☆☆☆ (2.0 — Так себе)</option>
+                <option value="1">★☆☆☆☆ (1.0 — Не понравилось)</option>
+              </select>
+              <input type="text" id="reviewText" required placeholder="Поделитесь впечатлением о книге..." />
+              <button type="submit" class="btn-primary btn-sm">Отправить</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Вкладка 2: Интерактивная читалка -->
+      <div id="detailsReaderPane" style="display: none;">
+        <div class="reader-toolbar">
+          <div class="reader-themes">
+            <button type="button" class="reader-theme-btn active" onclick="setReaderTheme('light', this)">☀️ Светлая</button>
+            <button type="button" class="reader-theme-btn" onclick="setReaderTheme('sepia', this)">📜 Сепия</button>
+            <button type="button" class="reader-theme-btn" onclick="setReaderTheme('dark', this)">🌙 Ночная</button>
+          </div>
+          <div class="reader-font-controls">
+            <button type="button" class="btn-outline btn-sm" onclick="changeReaderFont(-1)">A-</button>
+            <span id="readerFontLabel">16px</span>
+            <button type="button" class="btn-outline btn-sm" onclick="changeReaderFont(1)">A+</button>
+          </div>
+        </div>
+        <div class="reader-canvas theme-light" id="readerCanvas"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ЗАКАЗА С ВАЛИДАЦИЕЙ ТЕЛЕФОНА -->
+  <div class="modal-backdrop" id="orderModal" onclick="handleBackdropClick(event)">
+    <div class="modal">
+      <div class="modal-header-row">
+        <h2>Оформление заказа</h2>
+        <button type="button" class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <p class="modal-subtitle" id="orderBookTitle">Книги: ...</p>
+
+      <form id="orderForm" onsubmit="submitOrder(event)" novalidate>
+        <input type="hidden" id="orderMode" value="cart" />
+        <input type="hidden" id="orderBookId" />
+        <div class="form-group">
+          <label>ФИО получателя *</label>
+          <input type="text" id="orderFullName" required placeholder="Иванов Иван Иванович" />
+          <div class="field-hint" id="fullNameHint"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Телефон * (формат +7)</label>
+            <input type="tel" id="orderPhone" required inputmode="tel" maxlength="18"
+                   placeholder="+7 (999) 123-45-67"
+                   oninput="handlePhoneInput(this)"
+                   onblur="validatePhoneField(true)" />
+            <div class="field-hint" id="phoneHint">Введите 11 цифр номера РФ</div>
+          </div>
+          <div class="form-group">
+            <label>Город *</label>
+            <input type="text" id="orderCity" required placeholder="Киров" />
+            <div class="field-hint" id="cityHint"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Адрес доставки (улица, дом, квартира, индекс) *</label>
+          <input type="text" id="orderAddress" required placeholder="ул. Ленина, д. 15, кв. 42, 610000" />
+          <div class="field-hint" id="addressHint"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Способ доставки</label>
+            <select id="orderDelivery">
+              <option value="Курьером до двери">Курьером до двери</option>
+              <option value="Пункт выдачи (ПВЗ)">Пункт выдачи (ПВЗ)</option>
+              <option value="Почта России">Почта России</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Оплата</label>
+            <select id="orderPayment">
+              <option value="Картой онлайн">Картой онлайн</option>
+              <option value="При получении">При получении</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Комментарий курьеру (необязательно)</label>
+          <textarea id="orderComment" rows="2" placeholder="Код домофона, удобное время..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModals()">Отмена</button>
+          <button type="submit" class="btn-success" id="submitOrderBtn">Подтвердить заказ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВОЗВРАТА -->
+  <div class="modal-backdrop" id="returnModal" onclick="handleBackdropClick(event)">
+    <div class="modal">
+      <div class="modal-header-row">
+        <h2>Возврат книги</h2>
+        <button type="button" class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <p class="modal-subtitle" id="returnBookTitle">Вы оформляете возврат книги...</p>
+
+      <form onsubmit="submitReturn(event)">
+        <input type="hidden" id="returnOrderId" />
+        <div class="form-group">
+          <label>Причина возврата</label>
+          <select id="returnReason" required>
+            <option value="Уже прочитал, возвращаю в библиотеку">Уже прочитал, возвращаю в библиотеку</option>
+            <option value="Не подошёл сюжет / жанр">Не подошёл сюжет / жанр</option>
+            <option value="Повреждена обложка при доставке">Повреждена обложка при доставке</option>
+            <option value="Заказал по ошибке">Заказал по ошибке</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Способ возврата</label>
+          <select id="returnMethod">
+            <option value="Вызов курьера по адресу доставки">Вызов курьера по адресу доставки</option>
+            <option value="Сдать в ближайший пункт выдачи">Сдать в ближайший пункт выдачи</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModals()">Отмена</button>
+          <button type="submit" class="btn-danger">Подтвердить возврат</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ -->
+  <div class="modal-backdrop" id="profileModal" onclick="handleBackdropClick(event)">
+    <div class="modal">
+      <div class="modal-header-row">
+        <h2>Мой профиль</h2>
+        <button type="button" class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <p class="modal-subtitle">Управление данными аккаунта и статистика</p>
+
+      <div class="profile-summary-pills" id="profileSummaryPills"></div>
+
+      <form onsubmit="submitProfile(event)">
+        <div class="form-group">
+          <label>Ваше имя</label>
+          <input type="text" id="profileName" required placeholder="Александр" />
+        </div>
+        <div class="form-group">
+          <label>Email (Логин)</label>
+          <input type="email" id="profileEmail" required placeholder="reader@mail.ru" />
+        </div>
+        <div class="form-group">
+          <label>Новый пароль (оставьте пустым, если не хотите менять)</label>
+          <input type="password" id="profilePassword" placeholder="••••••••" />
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" class="btn-danger" onclick="logout()">Выйти из аккаунта</button>
+          <div style="display: flex; gap: 0.75rem;">
+            <button type="button" class="btn-outline" onclick="closeModals()">Отмена</button>
+            <button type="submit" class="btn-primary">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВХОДА В АДМИНКУ -->
+  <div class="modal-backdrop" id="adminLoginModal" onclick="handleBackdropClick(event)">
+    <div class="modal" style="max-width: 400px;">
+      <h2 style="text-align: center;">🔐 Вход в админ-панель</h2>
+      <p class="modal-subtitle" style="text-align: center;">Введите данные администратора</p>
+
+      <form onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" id="adminLogin" required placeholder="Admin" />
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="adminPassword" required placeholder="••••••••" />
+        </div>
+        <div class="modal-footer" style="justify-content: center;">
+          <button type="button" class="btn-outline" onclick="closeModals()">Отмена</button>
+          <button type="submit" class="btn-primary">Войти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- АДМИН ПАНЕЛЬ -->
+  <div id="adminScreen" style="display: none; position: relative; z-index: 15; min-height: 100vh; padding: 2rem;">
+    <div style="max-width: 1040px; margin: 0 auto;">
+      <div class="admin-topbar">
+        <h1 style="font-size: 1.5rem; color: var(--primary);">⚙️ Панель администратора</h1>
+        <button type="button" class="btn-danger" onclick="logoutAdmin()">Выйти из админки</button>
+      </div>
+
+      <!-- Сводка статистики магазина -->
+      <div class="admin-stats-grid" id="adminStatsGrid"></div>
+
+      <!-- Форма добавления книги с живым предпросмотром обложки -->
+      <div class="admin-card">
+        <h3 style="margin-bottom: 1.5rem;">Добавить новую книгу</h3>
+        <div class="admin-add-layout">
+          <form onsubmit="addNewBook(event)" class="admin-form-grid">
+            <div class="form-group" style="margin: 0;">
+              <label>Название</label>
+              <input type="text" id="newBookName" required placeholder="Название книги" oninput="updateAdminCoverPreview()" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Автор</label>
+              <input type="text" id="newBookAuthor" required placeholder="Имя автора" oninput="updateAdminCoverPreview()" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Цена (₽)</label>
+              <input type="number" id="newBookPrice" required placeholder="500" min="1" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Год издания</label>
+              <input type="number" id="newBookYear" required placeholder="2026" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Тип</label>
+              <select id="newBookType" onchange="updateAdminCoverPreview()">
+                <option value="Книга">Книга</option>
+                <option value="Манга">Манга</option>
+                <option value="Аниме">Аниме / Ранобэ</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Рейтинг (1.0 - 5.0)</label>
+              <input type="number" id="newBookRating" step="0.1" min="1" max="5" required placeholder="4.8" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Цвет обложки</label>
+              <input type="color" id="newBookColor" value="#4f46e5" style="height: 44px; padding: 4px;" oninput="updateAdminCoverPreview()" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Жанры (через запятую)</label>
+              <input type="text" id="newBookGenres" required placeholder="Фэнтези, Приключения" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Ссылка на картинку (необязательно)</label>
+              <input type="url" id="newBookImageUrl" placeholder="https://..." oninput="updateAdminCoverPreview()" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Или загрузить файл обложки</label>
+              <input type="file" id="newBookImageFile" accept="image/*" onchange="handleAdminImageUpload(this)" />
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1; margin: 0;">
+              <label>Описание</label>
+              <textarea id="newBookDesc" rows="2" required placeholder="Краткое описание книги..."></textarea>
+            </div>
+            <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 0.5rem;">
+              <button type="submit" class="btn-success">Добавить книгу в каталог</button>
+            </div>
+          </form>
+
+          <div class="admin-preview-box">
+            <span class="preview-caption">Предпросмотр обложки</span>
+            <div class="book-cover" id="adminCoverPreview" style="width: 100%; height: 240px;">
+              <img id="previewCoverImg" class="book-cover-img" alt="Предпросмотр" />
+              <div class="book-cover-overlay"></div>
+              <span class="cover-type-badge" id="previewTypeBadge">Книга</span>
+              <span class="cover-title" id="previewTitleText">Название книги</span>
+              <span class="cover-author" id="previewAuthorText">Имя автора</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Управление заказами клиентов -->
+      <div class="admin-card">
+        <h3 style="margin-bottom: 1.25rem;">📦 Заказы покупателей</h3>
+        <div id="adminOrdersList" class="admin-list-box"></div>
+      </div>
+
+      <!-- Список добавленных книг для удаления -->
+      <div class="admin-card">
+        <h3 style="margin-bottom: 1.25rem;">📚 Добавленные вручную книги</h3>
+        <div id="adminBooksList" class="admin-list-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
