@@ -4,9 +4,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from . import accounts, catalog
+from . import accounts, catalog, web
 from .errors import ERRORS
 
 CONTRACT = Path(__file__).resolve().parents[2] / "api" / "openapi.yaml"
@@ -17,6 +18,8 @@ app = FastAPI(title="Электронная библиотека", openapi_url=N
 
 app.include_router(catalog.router)
 app.include_router(accounts.router)
+app.mount("/static", StaticFiles(directory=web.WEB_DIR / "static"), name="static")
+app.include_router(web.router)
 
 
 @app.exception_handler(HTTPException)

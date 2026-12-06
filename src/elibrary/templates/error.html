@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% set show_feedback = false %}
+{% block title %}Запрос не выполнен{% endblock %}
+{% block content %}
+<div class="empty-state error-page">
+  <h1>Запрос не выполнен</h1><p role="alert">{{ error }}</p>
+  <a class="button" href="/">Вернуться в каталог</a>
+</div>
+{% endblock %}

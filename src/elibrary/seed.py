@@ -13,9 +13,18 @@ from .security import find_user, hash_password, valid_password
 
 ADMIN_EMAIL = "demo-admin@example.com"
 CATALOG = (
-    ("Мастер и Маргарита", date(1967, 1, 1), "Михаил", "Булгаков", "Роман"),
-    ("Преступление и наказание", date(1866, 1, 1), "Фёдор", "Достоевский", "Роман"),
-    ("Белая гвардия", date(1925, 1, 1), "Михаил", "Булгаков", "Классика"),
+    (
+        "Мастер и Маргарита", date(1967, 1, 1), "Михаил", "Булгаков", "Роман",
+        "В Москву приезжает загадочный Воланд. Истории Мастера и Маргариты, жителей города и Понтия Пилата сходятся в романе о свободе, ответственности и любви.",
+    ),
+    (
+        "Преступление и наказание", date(1866, 1, 1), "Фёдор", "Достоевский", "Роман",
+        "Студент Родион Раскольников решает испытать свою теорию о праве на преступление. Его выбор становится началом нравственного испытания.",
+    ),
+    (
+        "Белая гвардия", date(1925, 1, 1), "Михаил", "Булгаков", "Классика",
+        "Семья Турбиных пытается сохранить дом и привычную жизнь в городе, охваченном гражданской войной.",
+    ),
 )
 
 
@@ -46,13 +55,13 @@ def main():
     with Session(engine()) as db, db.begin():
         db.execute(text("SELECT pg_advisory_xact_lock(174365902)"))
         books = []
-        for title, published_on, first_name, last_name, genre_name in CATALOG:
+        for title, published_on, first_name, last_name, genre_name, description in CATALOG:
             author = db.scalar(select(Author).filter_by(first_name=first_name, last_name=last_name).order_by(Author.id))
             genre = db.scalar(select(Genre).where(func.lower(Genre.name) == genre_name.lower()))
             book = db.scalar(select(Book).filter_by(title=title, published_on=published_on).order_by(Book.id))
             if book is None:
                 book = Book(
-                    title=title, published_on=published_on,
+                    title=title, published_on=published_on, description=description,
                     authors=[author or Author(first_name=first_name, last_name=last_name)],
                     genres=[genre or Genre(name=genre_name)],
                 )

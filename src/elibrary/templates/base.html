@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Каталог{% endblock %} — Читальня</title>
+  <link rel="icon" href="/static/library-icon.png" type="image/png">
+  <link rel="stylesheet" href="/static/library.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header">
+    <div class="shell header-layout">
+      <a class="brand" href="/" aria-label="Читальня — каталог"><span class="brand-mark" aria-hidden="true"></span>Читальня</a>
+      <nav class="site-nav" aria-label="Основное меню">
+        <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Каталог</a>
+        {% if user %}
+        <a href="/collection" {% if request.url.path == '/collection' %}aria-current="page"{% endif %}>Моя коллекция</a>
+        {% endif %}
+      </nav>
+      <div class="header-actions">
+        {% if user %}
+        <a class="account-link" href="/account" {% if request.url.path == '/account' %}aria-current="page"{% endif %}>Аккаунт</a>
+        <form action="/logout" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="button button-outline button-small">Выйти</button>
+        </form>
+        {% else %}
+        <a class="account-link" href="/login">Войти</a>
+        <a class="button button-small" href="/register">Регистрация</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <main class="shell main-content" id="main">
+    {% if notice %}<p class="feedback feedback-success" role="status">{{ notice }}</p>{% endif %}
+    {% if error and show_feedback is not defined %}<p class="feedback feedback-error" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-layout">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Читальня</a>
+      <a href="/docs">Документация API</a>
+    </div>
+  </footer>
+</body>
+</html>

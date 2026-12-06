@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% set registration = mode == 'register' %}
+{% set show_feedback = false %}
+{% block title %}{{ 'Регистрация' if registration else 'Вход' }}{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-panel">
+    <a class="back-link" href="/">← Каталог</a>
+    <h1>{{ 'Создать аккаунт' if registration else 'Вход в Читальню' }}</h1>
+    <p class="intro">{{ 'Соберите свою коллекцию и отмечайте прочитанное.' if registration else 'Войдите, чтобы продолжить работу со своей коллекцией.' }}</p>
+    {% if error %}<p class="feedback feedback-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ '/register' if registration else '/login' }}" class="stack-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if not registration %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
+      {% if registration %}
+      <label class="field">Имя
+        <input name="name" autocomplete="name" value="{{ name|default('') }}" required maxlength="100">
+      </label>
+      {% endif %}
+      <label class="field">Электронная почта
+        <input type="email" name="email" autocomplete="email" value="{{ email|default('') }}" required maxlength="254" placeholder="name@example.com">
+      </label>
+      <label class="field">Пароль
+        <input type="password" name="password" autocomplete="{{ 'new-password' if registration else 'current-password' }}" required minlength="8" maxlength="128"{% if registration %} aria-describedby="password-guide"{% endif %}>
+      </label>
+      {% if registration %}<small class="form-hint" id="password-guide">Не менее 8 символов.</small>{% endif %}
+      <button class="button" type="submit">{{ 'Зарегистрироваться' if registration else 'Войти' }}</button>
+    </form>
+    <p class="form-alternative">
+      {% if registration %}Уже есть аккаунт? <a href="/login">Войти</a>{% else %}Впервые в Читальне? <a href="/register">Зарегистрироваться</a>{% endif %}
+    </p>
+  </div>
+  <div class="auth-art" aria-hidden="true"></div>
+</section>
+{% endblock %}

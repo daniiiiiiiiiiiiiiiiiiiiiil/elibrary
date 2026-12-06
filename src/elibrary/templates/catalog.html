@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_cover.html" import cover %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-contents">
+    <h1 id="hero-title">Читальня</h1>
+    <p>Откройте новую книгу. Сохраните её в своей коллекции и возвращайтесь к чтению в удобное время.</p>
+    <a class="button button-light" href="#catalog">Перейти к каталогу <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<section class="catalog" id="catalog" aria-labelledby="catalog-title">
+  <div class="section-heading">
+    <h2 id="catalog-title">Каталог книг</h2>
+    <span class="result-count" aria-live="polite">Найдено: {{ total }}</span>
+  </div>
+  <form class="filters" action="/#catalog" method="get" role="search">
+    <label class="field search-field">Название
+      <input type="search" name="search" placeholder="Например, Мастер и Маргарита" value="{{ filters.search }}" maxlength="255">
+    </label>
+    <label class="field"><span id="label-author_id">Автор</span>
+      <select name="author_id" aria-labelledby="label-author_id">
+        <option value="">Все авторы</option>
+        {% for id, name in authors.items() %}
+          <option value="{{ id }}" {% if filters.author_id == id|string %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field"><span id="label-genre_id">Жанр</span>
+      <select name="genre_id" aria-labelledby="label-genre_id">
+        <option value="">Все жанры</option>
+        {% for id, name in genres.items() %}
+          <option value="{{ id }}" {% if filters.genre_id == id|string %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button" type="submit">Найти</button>
+  </form>
+  {% if filters.search or filters.author_id or filters.genre_id %}
+  <div class="filter-reset"><a href="/#catalog">Сбросить фильтры</a></div>
+  {% endif %}
+  <div class="book-grid">
+  {% for book in books %}
+    <article class="book-card">
+      <a href="/books/{{ book.id }}" class="book-art art-{{ book.cover }}" tabindex="-1" aria-hidden="true">{{ cover(book) }}</a>
+      <div class="book-card-info">
+        {% if book.genres or book.year %}
+        <p class="book-meta">{{ book.genres | join(', ') }}{% if book.genres and book.year %}<span aria-hidden="true">·</span>{% endif %}{{ book.year }}</p>
+        {% endif %}
+        <h3><a href="/books/{{ book.id }}">{{ book.title }}</a></h3>
+        {% if book.authors %}<p class="book-author">{{ book.authors | join(', ') }}</p>{% endif %}
+        <a href="/books/{{ book.id }}" class="text-link">О книге <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+  {% else %}
+    <div class="empty-state"><h3>Книги не найдены</h3><p>Попробуйте изменить запрос или сбросить фильтры.</p></div>
+  {% endfor %}
+  </div>
+  {% if previous_url or next_url %}
+  <nav class="pagination" aria-label="Страницы каталога">
+    {% if previous_url %}<a class="button button-outline" href="{{ previous_url }}">← Назад</a>{% endif %}
+    <span>Страница {{ page }} из {{ pages }}</span>
+    {% if next_url %}<a class="button button-outline" href="{{ next_url }}">Вперёд →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

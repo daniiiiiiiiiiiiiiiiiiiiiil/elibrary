@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_cover.html" import cover %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="/#catalog">← Каталог</a>
+<article class="book-detail">
+  <div class="book-art detail-art art-{{ book.cover }}">{{ cover(book) }}</div>
+  <div class="detail-body">
+    <h1>{{ book.title }}</h1>
+    {% if book.authors %}<p class="detail-author">{{ book.authors | join(', ') }}</p>{% endif %}
+    {% if book.genres or book.year %}
+    <dl class="facts">
+      {% if book.genres %}<div><dt>Жанр</dt><dd>{{ book.genres | join(', ') }}</dd></div>{% endif %}
+      {% if book.year %}<div><dt>Год</dt><dd>{{ book.year }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+    {% if book.description %}<p class="description">{{ book.description }}</p>{% endif %}
+    {% if saved %}
+      <a class="button button-outline" href="/collection">В моей коллекции <span aria-hidden="true">→</span></a>
+    {% elif user %}
+      <form method="post" action="/collection/add/{{ book.id }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="button" type="submit">Добавить в коллекцию</button>
+      </form>
+    {% else %}
+      <a class="button" href="/login?next=/books/{{ book.id }}">Войти и добавить в коллекцию</a>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}
