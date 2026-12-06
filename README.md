@@ -1,33 +1,65 @@
 # Электронная библиотека
 
-Веб-приложение для поиска книг и ведения личной коллекции. Читатель может найти книгу по названию, автору или жанру, добавить её в свою коллекцию и отметить прогресс чтения. Администратор управляет каталогом.
+Бэкенд для поиска книг, ведения личной коллекции и управления каталогом. PostgreSQL хранит книги, авторов, жанры, аккаунты и статусы чтения.
 
-## Запуск каркаса
+## Локальный запуск
 
-Требуются Python 3.12 и [uv](https://docs.astral.sh/uv/). Из корня репозитория выполните:
+Требуются Python 3.12, [uv](https://docs.astral.sh/uv/) и Docker Compose. Из корня репозитория подготовьте локальный файл окружения. Первый запуск создаёт случайные значения для PostgreSQL и JWT.
 
 ```bash
+if [ ! -e .env ]; then
+  (umask 077; python3 -c 'from secrets import token_urlsafe; print("POSTGRES_PASSWORD=" + token_urlsafe(24)); print("JWT_SECRET=" + token_urlsafe(48))' > .env)
+fi
+
 export UV_CACHE_DIR="$PWD/.uv-cache"
 uv sync --locked
+docker compose up -d --wait db
+PYTHONPATH=src uv run --locked python -m elibrary.migrate
+PYTHONPATH=src uv run --locked python -m elibrary.seed
 uv run --locked uvicorn elibrary.main:app --app-dir src --host 127.0.0.1 --port 8766
 ```
 
-В другом терминале проверьте запуск:
+Переменные и значения портов описаны в [.env.example](.env.example). При использовании `DATABASE_URL` укажите URL вида `postgresql+psycopg://...`. Пароль PostgreSQL задаётся при создании тома. Схему применяет мигратор, а контейнер сохраняет данные в томе `pgdata`.
 
 ```bash
 curl -fsS http://127.0.0.1:8766/health
+curl -fsS 'http://127.0.0.1:8766/api/books?limit=2'
 ```
 
-Ожидаемый ответ — `{"status":"ok"}`. Swagger UI доступен по пути `/docs`, спецификация — по `/api/openapi.yaml`. Для отображения Swagger UI браузеру нужен доступ к CDN jsDelivr. Контракт описывает будущие маршруты каталога, аккаунта и коллекции. Запуск каркаса требует только Python-зависимостей.
+Swagger UI доступен по `/docs`, спецификация — по `/api/openapi.yaml`. Для отображения Swagger UI браузеру нужен доступ к jsDelivr.
 
-## Структура
+## Подключение DBeaver
+
+В DBeaver на машине, где работает Docker, выберите PostgreSQL и укажите хост `127.0.0.1`, порт `55432`, базу и пользователя `elibrary`. Если значения переопределены в `.env`, используйте их. Пароль берётся из `POSTGRES_PASSWORD` в локальном `.env`. Нажмите **Test Connection**, затем выполните в редакторе SQL:
+
+```sql
+SELECT current_database(), current_setting('server_version');
+SELECT id, title, published_on FROM books ORDER BY id;
+```
+
+## Демонстрация API
+
+В локальной демонстрационной базе создайте администратора `demo-admin@example.com` с собственным паролем. Скрипт сохраняет существующие данные и не перезаписывает пароль существующего администратора. Затем в том же терминале запустите сценарий против уже работающего API.
+
+```bash
+export UV_CACHE_DIR="$PWD/.uv-cache"
+read -rs -p 'Пароль демо-администратора: ' DEMO_ADMIN_PASSWORD
+printf '\n'
+export DEMO_ADMIN_PASSWORD
+PYTHONPATH=src uv run --locked python -m elibrary.seed --with-admin
+uv run --locked python scripts/demo_api.py
+unset DEMO_ADMIN_PASSWORD
+```
+
+Сценарий регистрирует двух тестовых читателей, проверяет фильтры, права доступа, изменение статуса и оценки и удаление записи. Временная книга, автор и жанр удаляются после прогона. Тестовые аккаунты остаются в демонстрационной БД.
+
+## Материалы
 
 | Путь | Содержимое |
 | --- | --- |
-| [src/elibrary/](src/elibrary/) | Каркас FastAPI с проверкой запуска и выдачей контракта |
-| [api/openapi.yaml](api/openapi.yaml) | REST-контракт OpenAPI 3.1 |
+| [src/elibrary/](src/elibrary/) | FastAPI, ORM-модели, аутентификация, мигратор и заполнение данными |
+| [api/openapi.yaml](api/openapi.yaml) | Контракт API |
 | [db/migrations/](db/migrations/) | Версионированные SQL-миграции PostgreSQL |
-| [docs/](docs/) | Отчёт и диаграммы PlantUML |
-| `pyproject.toml`, `uv.lock`, `.python-version` | Зависимости и версия Python |
-
-См. [отчёт по проектированию](docs/report.md). Исходные требования и исторический SQL-дамп доступны в ветке `qwery`. Дамп не нужен для запуска новой схемы.
+| [docs/report.md](docs/report.md) | Архитектурный отчёт первого этапа |
+| [docs/database-report.docx](docs/database-report.docx) | Отчёт о БД и бэкенде |
+| [docs/api-demo.pptx](docs/api-demo.pptx) | Презентация с результатами прогона API |

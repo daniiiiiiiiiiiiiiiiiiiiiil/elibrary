@@ -1,13 +1,40 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException
+
+from . import accounts, catalog
+from .errors import ERRORS
 
 CONTRACT = Path(__file__).resolve().parents[2] / "api" / "openapi.yaml"
 CONTRACT_URL = "/api/openapi.yaml"
 
 app = FastAPI(title="Электронная библиотека", openapi_url=None, docs_url=None, redoc_url=None)
+
+
+app.include_router(catalog.router)
+app.include_router(accounts.router)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(_: Request, exc: HTTPException):
+    return JSONResponse(
+        {"code": ERRORS.get(exc.status_code, "http_error"), "message": str(exc.detail)},
+        status_code=exc.status_code, headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    # Report the field path and omit raw request values such as passwords.
+    field = ".".join(str(part) for part in exc.errors()[0]["loc"])
+    return JSONResponse(
+        {"code": "validation_error", "message": f"Проверьте поле {field}"},
+        status_code=400,
+    )
 
 
 @app.get("/health")
@@ -24,5 +51,5 @@ def openapi_contract() -> FileResponse:
 def swagger_ui():
     return get_swagger_ui_html(
         openapi_url=CONTRACT_URL,
-        title="Электронная библиотека — проект API",
+        title="Электронная библиотека — API",
     )

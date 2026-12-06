@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Электронная библиотека
   version: 0.1.0
-  description: Проект REST API. В текущем каркасе реализован GET /health. Операции каталога и аккаунта описывают будущую реализацию.
+  description: REST API каталога, аккаунтов и личных коллекций.
 paths:
   /health:
     get:
