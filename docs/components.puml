@@ -1,0 +1,22 @@
+@startuml
+title Компоненты электронной библиотеки
+left to right direction
+skinparam componentStyle rectangle
+
+actor "Читатель" as Reader
+actor "Администратор" as Admin
+component "Веб-клиент\nКаталог, личная коллекция, управление каталогом" as Client
+component "FastAPI\nМаршруты и проверка входных данных" as API
+component "Сервисы\nКаталог, аккаунты, личная коллекция" as Services
+component "Доступ к данным\nПараметризованные SQL-запросы и транзакции" as Data
+database "PostgreSQL\nКаталог, пользователи, коллекции" as DB
+artifact "Версионированные SQL-миграции" as Migrations
+
+Reader --> Client
+Admin --> Client
+Client --> API : HTTPS / JSON
+API --> Services : Проверенная команда или запрос
+Services --> Data : Операция с данными
+Data --> DB : SQL
+Migrations ..> DB : Отдельный шаг развёртывания
+@enduml

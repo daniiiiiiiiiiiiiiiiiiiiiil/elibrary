@@ -1,12 +1,19 @@
-# Игнорирование виртуального окружения
+# Локальное окружение и настройки
+.venv/
+.uv-cache/
 venv/
 .env
-*.pyc
-*pycache*/
+.env.*
+!.env.example
 
-# Игнорирование зависимостей
-Pipfile
-Pipfile.lock
+# Кэш Python и инструментов
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
 # Логи и артефакты сборки
 logs/

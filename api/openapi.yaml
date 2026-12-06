@@ -1,0 +1,981 @@
+openapi: 3.1.0
+info:
+  title: Электронная библиотека
+  version: 0.1.0
+  description: Проект REST API. В текущем каркасе реализован GET /health. Операции каталога и аккаунта описывают будущую реализацию.
+paths:
+  /health:
+    get:
+      tags:
+      - Сервис
+      operationId: health
+      summary: Проверка доступности процесса
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/books:
+    get:
+      tags:
+      - Книги
+      operationId: listBooks
+      summary: Список книг
+      parameters:
+      - name: search
+        in: query
+        required: false
+        description: Поиск подстроки в названии без учёта регистра
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: \S
+      - name: genre_id
+        in: query
+        required: false
+        description: Оставить книги указанного жанра
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: author_id
+        in: query
+        required: false
+        description: Оставить книги указанного автора
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: limit
+        in: query
+        required: false
+        description: Размер страницы
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: offset
+        in: query
+        required: false
+        description: Число пропущенных книг
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+      - Книги
+      operationId: createBook
+      summary: Создать книгу
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreate'
+      responses:
+        '201':
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/books/{id}:
+    parameters:
+    - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+      - Книги
+      operationId: getBook
+      summary: Информация о книге
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Книги
+      operationId: updateBook
+      summary: Обновить книгу
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookPatch'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Книги
+      operationId: deleteBook
+      summary: Удалить книгу
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      responses:
+        '204':
+          description: Ресурс удалён
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/authors:
+    get:
+      tags:
+      - Авторы
+      operationId: listAuthors
+      summary: Список авторов
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Author'
+    post:
+      tags:
+      - Авторы
+      operationId: createAuthor
+      summary: Создать автора
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorCreate'
+      responses:
+        '201':
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/authors/{id}:
+    parameters:
+    - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+      - Авторы
+      operationId: getAuthor
+      summary: Информация об авторе
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Авторы
+      operationId: updateAuthor
+      summary: Обновить автора
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorPatch'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Авторы
+      operationId: deleteAuthor
+      summary: Удалить автора
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      responses:
+        '204':
+          description: Ресурс удалён
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/genres:
+    get:
+      tags:
+      - Жанры
+      operationId: listGenres
+      summary: Список жанров
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Genre'
+    post:
+      tags:
+      - Жанры
+      operationId: createGenre
+      summary: Создать жанр
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenreCreate'
+      responses:
+        '201':
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Genre'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/genres/{id}:
+    parameters:
+    - $ref: '#/components/parameters/ResourceId'
+    patch:
+      tags:
+      - Жанры
+      operationId: updateGenre
+      summary: Обновить жанр
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenrePatch'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Genre'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Жанры
+      operationId: deleteGenre
+      summary: Удалить жанр
+      security:
+      - bearerAuth: []
+      description: Требуется роль admin.
+      responses:
+        '204':
+          description: Ресурс удалён
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/auth/register:
+    post:
+      tags:
+      - Аккаунт
+      operationId: register
+      summary: Создать аккаунт читателя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+      responses:
+        '201':
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/auth/login:
+    post:
+      tags:
+      - Аккаунт
+      operationId: login
+      summary: Войти и получить токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/users/me:
+    get:
+      tags:
+      - Аккаунт
+      operationId: myProfile
+      summary: Получить свой профиль
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/users/me/books:
+    get:
+      tags:
+      - Личная библиотека
+      operationId: listMyBooks
+      summary: Получить свою коллекцию
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: Фильтр по статусу чтения
+        schema:
+          $ref: '#/components/schemas/ReadingStatus'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CollectionEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - Личная библиотека
+      operationId: addMyBook
+      summary: Добавить книгу в свою коллекцию
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionCreate'
+      responses:
+        '201':
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/users/me/books/{book_id}:
+    parameters:
+    - $ref: '#/components/parameters/CollectionBookId'
+    patch:
+      tags:
+      - Личная библиотека
+      operationId: updateMyBook
+      summary: Изменить статус или оценку
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionPatch'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Личная библиотека
+      operationId: deleteMyBook
+      summary: Удалить книгу из своей коллекции
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Ресурс удалён
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор ресурса
+      schema:
+        $ref: '#/components/schemas/Id'
+    CollectionBookId:
+      name: book_id
+      in: path
+      required: true
+      description: Идентификатор книги в личной коллекции
+      schema:
+        $ref: '#/components/schemas/Id'
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - validation_error
+          - unauthorized
+          - forbidden
+          - not_found
+          - conflict
+        message:
+          type: string
+      required:
+      - code
+      - message
+    ReadingStatus:
+      type: string
+      enum:
+      - planned
+      - reading
+      - finished
+    Book:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: \S
+        published_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        description:
+          type:
+          - string
+          - 'null'
+        author_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+        genre_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+      required:
+      - id
+      - title
+      - published_on
+      - description
+      - author_ids
+      - genre_ids
+    BookCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: \S
+        published_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        description:
+          type:
+          - string
+          - 'null'
+        author_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+        genre_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+      required:
+      - title
+    BookPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: \S
+        published_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        description:
+          type:
+          - string
+          - 'null'
+        author_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+          description: Полностью заменяет авторов. Пустой массив очищает связи.
+        genre_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+          description: Полностью заменяет жанры. Пустой массив очищает связи.
+      minProperties: 1
+    BookPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        offset:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+          description: Число книг по всем фильтрам до пагинации
+      required:
+      - items
+      - limit
+      - offset
+      - total
+    Author:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+      required:
+      - id
+      - first_name
+      - last_name
+    AuthorCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+      required:
+      - first_name
+      - last_name
+    AuthorPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+      minProperties: 1
+    Genre:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        description:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - name
+      - description
+    GenreCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        description:
+          type:
+          - string
+          - 'null'
+      required:
+      - name
+    GenrePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        description:
+          type:
+          - string
+          - 'null'
+      minProperties: 1
+    User:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          type: string
+          enum:
+          - reader
+          - admin
+      required:
+      - id
+      - name
+      - email
+      - role
+    Register:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+      required:
+      - name
+      - email
+      - password
+    Login:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+      required:
+      - email
+      - password
+    Token:
+      type: object
+      additionalProperties: false
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          const: bearer
+        expires_in:
+          type: integer
+          minimum: 1
+          description: Срок действия в секундах
+      required:
+      - access_token
+      - token_type
+      - expires_in
+    CollectionEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        book:
+          $ref: '#/components/schemas/Book'
+        added_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/ReadingStatus'
+        rating:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 5
+      required:
+      - book
+      - added_at
+      - status
+      - rating
+    CollectionCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        book_id:
+          $ref: '#/components/schemas/Id'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReadingStatus'
+          default: planned
+        rating:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 5
+      required:
+      - book_id
+    CollectionPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/ReadingStatus'
+        rating:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 5
+      minProperties: 1
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+      required:
+      - status
+  responses:
+    BadRequest:
+      description: Некорректные данные запроса или неизвестный идентификатор автора или жанра в теле
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Токен отсутствует, недействителен или истёк, либо неверны данные входа
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Требуется роль администратора
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Ресурс с таким уникальным значением уже существует
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

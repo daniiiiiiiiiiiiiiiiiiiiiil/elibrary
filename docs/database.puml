@@ -1,0 +1,56 @@
+@startuml
+title Логическая схема электронной библиотеки
+hide circle
+skinparam linetype ortho
+
+entity books {
+  * id : bigint <<PK>>
+  --
+  * title : text
+  published_on : date
+  description : text
+}
+entity authors {
+  * id : bigint <<PK>>
+  --
+  * first_name : text
+  * last_name : text
+}
+entity genres {
+  * id : bigint <<PK>>
+  --
+  * name : text
+  description : text
+}
+entity users {
+  * id : bigint <<PK>>
+  --
+  * name : text
+  * email : text
+  * password_hash : text
+  * role : text
+}
+entity book_authors {
+  * book_id : bigint <<PK, FK>>
+  * author_id : bigint <<PK, FK>>
+}
+entity book_genres {
+  * book_id : bigint <<PK, FK>>
+  * genre_id : bigint <<PK, FK>>
+}
+entity user_books {
+  * user_id : bigint <<PK, FK>>
+  * book_id : bigint <<PK, FK>>
+  --
+  * added_at : timestamptz
+  * status : text
+  rating : smallint
+}
+
+books ||--o{ book_authors
+authors ||--o{ book_authors
+books ||--o{ book_genres
+genres ||--o{ book_genres
+books ||--o{ user_books
+users ||--o{ user_books
+@enduml
