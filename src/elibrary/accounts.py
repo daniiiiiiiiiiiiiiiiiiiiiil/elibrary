@@ -58,6 +58,11 @@ def add_book(data: s.CollectionCreate, db: DB, user: Reader) -> s.CollectionResu
     return collection_result(entry)
 
 
+@router.get("/users/me/books/{book_id}")
+def get_entry(book_id: s.Id, db: DB, user: Reader) -> s.CollectionResult:
+    return collection_result(require(db, UserBook, (user.id, book_id)))
+
+
 @router.patch("/users/me/books/{book_id}")
 def patch_entry(book_id: s.Id, data: s.CollectionPatch, db: DB, user: Reader) -> s.CollectionResult:
     entry = require(db, UserBook, (user.id, book_id), lock=True)

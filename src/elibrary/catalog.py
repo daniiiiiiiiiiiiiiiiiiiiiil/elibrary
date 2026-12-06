@@ -138,6 +138,11 @@ def genres(db: DB) -> list[s.GenreResult]:
     return [s.GenreResult.model_validate(genre) for genre in db.scalars(select(Genre).order_by(Genre.id))]
 
 
+@router.get("/genres/{id}")
+def get_genre(id: s.Id, db: DB) -> s.GenreResult:
+    return s.GenreResult.model_validate(require(db, Genre, id))
+
+
 @router.post("/genres", status_code=201, dependencies=[Admin])
 def create_genre(data: s.GenreCreate, db: DB) -> s.GenreResult:
     genre = Genre(**data.model_dump())

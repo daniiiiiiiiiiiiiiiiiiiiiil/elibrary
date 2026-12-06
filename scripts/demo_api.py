@@ -1,31 +1,49 @@
-"""Check the running API using disposable records and print sanitized evidence."""
+"""Check the running API with cURL using disposable records."""
 import argparse
 import json
 import os
 import secrets
-from urllib.error import HTTPError
-from urllib.request import ProxyHandler, Request, build_opener
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-HTTP = build_opener(ProxyHandler({}))
+ERROR_CODES = {
+    400: "validation_error",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    409: "conflict",
+}
 
 
 def call(base, method, path, expected, data=None, token=None, *, report=None):
     raw = json.dumps(data).encode() if data is not None else None
-    headers = {"Content-Type": "application/json"} if raw is not None else {}
-    if token is not None:
-        headers["Authorization"] = f"Bearer {token}"
-    request = Request(f"{base}{path}", data=raw, headers=headers, method=method)
-    try:
-        response = HTTP.open(request, timeout=10)
-    except HTTPError as exc:
-        response = exc
-    with response:
-        payload = response.read()
-        if response.status != expected:
-            raise RuntimeError(f"{method} {path}: expected {expected}, got {response.status}")
+    command = [
+        "curl", "--disable", "--silent", "--show-error", "--noproxy", "*",
+        "--max-time", "10", "--request", method, "--write-out", "\n%{http_code}",
+    ]
+    if raw is not None:
+        command += ["--header", "Content-Type: application/json", "--data-binary", "@-"]
+    with TemporaryDirectory(prefix="elibrary-curl-") as directory:
+        if token is not None:
+            # Keep credentials out of curl's command line and of the evidence log.
+            header = Path(directory) / "headers"
+            header.write_text(f"Authorization: Bearer {token}\n")
+            command += ["--header", f"@{header}"]
+        response = subprocess.run(
+            [*command, f"{base}{path}"], input=raw, stdout=subprocess.PIPE, check=True,
+        ).stdout
+    payload, _, status = response.rpartition(b"\n")
+    actual = int(status)
+    if actual != expected:
+        raise RuntimeError(f"{method} {path}: expected {expected}, got {actual}")
     result = json.loads(payload) if payload else None
-    if report:
-        print(f"{method} {path.split('?')[0]:32} {expected}  {report}")
+    if expected in ERROR_CODES and (not isinstance(result, dict) or result.get("code") != ERROR_CODES[expected]):
+        raise RuntimeError(f"{method} {path}: unexpected error format")
+    if expected == 204 and result is not None:
+        raise RuntimeError(f"{method} {path}: expected an empty response")
+    suffix = f"  {report}" if report else ""
+    print(f"{method:6} {path.split('?')[0]:32} {actual}{suffix}")
     return result
 
 
@@ -38,24 +56,26 @@ def demo(base, admin_password):
     other = {"email": f"demo-other-{unique}@example.com", "password": secrets.token_urlsafe(24)}
     assert request("GET", "/health", 200) == {"status": "ok"}
     request("GET", "/api/users/me", 401, report="токен обязателен")
+    request("GET", "/api/users/me", 401, token="invalid-token", report="недействительный токен отклонён")
     profile = request("POST", "/api/auth/register", 201, {"name": "Читатель API", **reader}, report="создан читатель")
     assert set(profile) == {"id", "name", "email", "role"} and profile["role"] == "reader"
     request("POST", "/api/auth/register", 409, {"name": "Дубликат", **reader}, report="email уникален")
-    request("POST", "/api/auth/login", 401, reader | {"password": "invalid-password"})
+    request("POST", "/api/auth/login", 401, reader | {"password": "invalid-password"}, report="неверный пароль отклонён")
     reader_token = request("POST", "/api/auth/login", 200, reader, report="выдан Bearer-токен")["access_token"]
-    assert request("GET", "/api/users/me", 200, token=reader_token) == profile
+    assert request("GET", "/api/users/me", 200, token=reader_token, report="профиль доступен владельцу") == profile
     request("POST", "/api/auth/register", 201, {"name": "Другой читатель", **other})
     other_token = request("POST", "/api/auth/login", 200, other)["access_token"]
 
     request("POST", "/api/books", 403, {"title": "Проверка роли"}, reader_token, report="читателю запрещена запись каталога")
     admin = request("POST", "/api/auth/login", 200, {"email": "demo-admin@example.com", "password": admin_password})["access_token"]
-    author = request("POST", "/api/authors", 201, {"first_name": "Автор", "last_name": unique}, admin)["id"]
-    genre = request("POST", "/api/genres", 201, {"name": f"Жанр {unique}"}, admin)["id"]
-    book = None
+    author = genre = book = None
     try:
+        author = request("POST", "/api/authors", 201, {"first_name": "Автор", "last_name": unique}, admin)["id"]
+        genre = request("POST", "/api/genres", 201, {"name": f"Жанр {unique}"}, admin)["id"]
         assert request("PATCH", f"/api/authors/{author}", 200, {"first_name": "Исследователь"}, admin)["first_name"] == "Исследователь"
         assert request("GET", f"/api/authors/{author}", 200)["last_name"] == unique
         assert request("PATCH", f"/api/genres/{genre}", 200, {"description": "Для проверки"}, admin)["description"] == "Для проверки"
+        assert request("GET", f"/api/genres/{genre}", 200, report="прочитан отдельный жанр")["name"] == f"Жанр {unique}"
         assert any(row["id"] == author for row in request("GET", "/api/authors", 200))
         assert any(row["id"] == genre for row in request("GET", "/api/genres", 200))
         book = request("POST", "/api/books", 201, {
@@ -70,6 +90,8 @@ def demo(base, admin_password):
 
         entry = request("POST", "/api/users/me/books", 201, {"book_id": book}, reader_token, report="книга добавлена со статусом planned")
         assert entry["status"] == "planned" and entry["rating"] is None
+        assert request("GET", f"/api/users/me/books/{book}", 200, token=reader_token, report="прочитана своя запись") == entry
+        request("GET", f"/api/users/me/books/{book}", 404, token=other_token, report="чужая запись не раскрывается")
         request("POST", "/api/users/me/books", 409, {"book_id": book}, reader_token, report="повторное добавление отклонено")
         request("PATCH", f"/api/users/me/books/{book}", 404, {"status": "finished"}, other_token,
                 report="чужая запись недоступна")
@@ -80,11 +102,17 @@ def demo(base, admin_password):
         assert request("GET", "/api/users/me/books?status=finished", 200, token=reader_token) == [entry]
         request("DELETE", f"/api/users/me/books/{book}", 204, token=reader_token, report="запись удалена из коллекции")
         assert request("GET", "/api/users/me/books", 200, token=reader_token) == []
+        request("GET", f"/api/users/me/books/{book}", 404, token=reader_token, report="запись больше недоступна")
     finally:
         if book is not None:
             request("DELETE", f"/api/books/{book}", 204, token=admin)
-        request("DELETE", f"/api/authors/{author}", 204, token=admin)
-        request("DELETE", f"/api/genres/{genre}", 204, token=admin)
+        if author is not None:
+            request("DELETE", f"/api/authors/{author}", 204, token=admin)
+        if genre is not None:
+            request("DELETE", f"/api/genres/{genre}", 204, token=admin)
+    request("GET", f"/api/books/{book}", 404)
+    request("GET", f"/api/authors/{author}", 404)
+    request("GET", f"/api/genres/{genre}", 404)
     print("Сценарий API выполнен.")
 
 

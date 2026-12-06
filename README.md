@@ -39,7 +39,7 @@ SELECT id, title, published_on FROM books ORDER BY id;
 
 ## Демонстрация API
 
-В локальной демонстрационной базе создайте администратора `demo-admin@example.com` с собственным паролем. Скрипт сохраняет существующие данные и не перезаписывает пароль существующего администратора. Затем в том же терминале запустите сценарий против уже работающего API.
+В локальной демонстрационной базе создайте администратора `demo-admin@example.com` с собственным паролем. Скрипт сохраняет существующие данные и не перезаписывает пароль существующего администратора. Затем в том же терминале запустите сценарий против уже работающего API. Для запросов сценарий вызывает `curl`.
 
 ```bash
 export UV_CACHE_DIR="$PWD/.uv-cache"
@@ -63,3 +63,5 @@ unset DEMO_ADMIN_PASSWORD
 | [docs/report.md](docs/report.md) | Архитектурный отчёт первого этапа |
 | [docs/database-report.docx](docs/database-report.docx) | Отчёт о БД и бэкенде |
 | [docs/api-demo.pptx](docs/api-demo.pptx) | Презентация с результатами прогона API |
+| [docs/lab2-api-report.docx](docs/lab2-api-report.docx) | Лабораторная № 2, отчёт о CRUD и авторизации |
+| [docs/lab2-auth-demo.pptx](docs/lab2-auth-demo.pptx) | Лабораторная № 2, демонстрация авторизации |
