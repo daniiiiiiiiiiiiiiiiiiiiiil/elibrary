@@ -12,6 +12,10 @@ from .models import Author, Book, Genre, User, UserBook
 from .security import find_user, hash_password, valid_password
 
 ADMIN_EMAIL = "demo-admin@example.com"
+DEMO_ACCOUNTS = (
+    ("demo-reader@example.com", "Демо-читатель", "reader", "DEMO_READER_PASSWORD"),
+    ("demo-librarian@example.com", "Демо-администратор", "admin", "DEMO_LIBRARIAN_PASSWORD"),
+)
 CATALOG = (
     (
         "Мастер и Маргарита", date(1967, 1, 1), "Михаил", "Булгаков", "Роман",
@@ -28,15 +32,15 @@ CATALOG = (
 )
 
 
-def fixture_admin(db, password: str):
-    existing = find_user(db, ADMIN_EMAIL)
+def fixture_user(db, email: str, name: str, role: str, password: str):
+    existing = find_user(db, email)
     if existing is not None:
-        if existing.role != "admin":
-            raise RuntimeError(f"{ADMIN_EMAIL} already exists without the admin role")
+        if existing.role != role:
+            raise RuntimeError(f"У аккаунта {email} уже задана другая роль")
         if not valid_password(password, existing.password_hash):
-            raise RuntimeError("Укажите пароль существующего демо-администратора")
+            raise RuntimeError(f"Укажите действующий пароль для {email}")
         return existing
-    user = User(name="Демо-администратор", email=ADMIN_EMAIL, role="admin", password_hash=hash_password(password))
+    user = User(name=name, email=email, role=role, password_hash=hash_password(password))
     db.add(user)
     db.flush()
     return user
@@ -44,13 +48,23 @@ def fixture_admin(db, password: str):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--with-admin", action="store_true", help=f"Create the local fixture {ADMIN_EMAIL}")
+    parser.add_argument("--with-admin", action="store_true", help=f"Create the API test fixture {ADMIN_EMAIL}")
+    parser.add_argument("--with-demo-accounts", action="store_true", help="Create a demo reader and administrator")
     options = parser.parse_args()
-    password = None
+    specs = []
     if options.with_admin:
-        password = os.getenv("DEMO_ADMIN_PASSWORD") or getpass.getpass("Пароль демо-администратора: ")
+        specs.append((ADMIN_EMAIL, "Демо-администратор", "admin", "DEMO_ADMIN_PASSWORD"))
+    if options.with_demo_accounts:
+        specs.extend(DEMO_ACCOUNTS)
+
+    accounts = []
+    for email, name, role, variable in specs:
+        password = os.getenv(variable) or getpass.getpass(f"Пароль для {email}: ")
         if not 8 <= len(password) <= 128:
-            parser.error("Пароль должен содержать от 8 до 128 символов")
+            parser.error(f"Пароль для {email} должен содержать от 8 до 128 символов")
+        accounts.append((email, name, role, password))
+    if len({password for _, _, _, password in accounts}) != len(accounts):
+        parser.error("Задайте разные пароли для демо-аккаунтов")
 
     with Session(engine()) as db, db.begin():
         db.execute(text("SELECT pg_advisory_xact_lock(174365902)"))
@@ -67,11 +81,13 @@ def main():
                 )
                 db.add(book)
             books.append(book)
-        if password is not None:
-            admin = fixture_admin(db, password)
-            if db.get(UserBook, (admin.id, books[0].id)) is None:
-                db.add(UserBook(user=admin, book=books[0], status="reading"))
+        for email, name, role, password in accounts:
+            user = fixture_user(db, email, name, role, password)
+            if db.get(UserBook, (user.id, books[0].id)) is None:
+                db.add(UserBook(user=user, book=books[0], status="reading"))
     print(f"Демонстрационный каталог готов ({len(CATALOG)} книг).")
+    for email, _, role, _ in accounts:
+        print(f"Доступна учётная запись {email} ({role}).")
 
 
 if __name__ == "__main__":

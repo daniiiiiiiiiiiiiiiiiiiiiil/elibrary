@@ -70,6 +70,23 @@ SELECT current_database(), current_setting('server_version');
 SELECT id, title, published_on FROM books ORDER BY id;
 ```
 
+## Демо-учётные записи
+
+Поднимите контейнеры, затем создайте два аккаунта в демонстрационной БД. Команда работает в PowerShell, Bash и других терминалах с Docker Compose.
+
+```bash
+docker compose exec backend python -m elibrary.seed --with-demo-accounts
+```
+
+Команда запросит два разных пароля. Для автоматизации передайте `DEMO_READER_PASSWORD` и `DEMO_LIBRARIAN_PASSWORD` процессу в контейнере. При повторном запуске используйте пароли созданных аккаунтов.
+
+| Логин | Роль | Возможности |
+| --- | --- | --- |
+| `demo-reader@example.com` | `reader` | Просмотр каталога и управление своей коллекцией |
+| `demo-librarian@example.com` | `admin` | Возможности читателя и запись в каталог по REST API |
+
+Войдите на странице `/login` и откройте «Аккаунт», чтобы увидеть роль. Администратор может управлять каталогом через Swagger UI по пути `/docs`. Для этого получите JWT через `POST /api/auth/login` и укажите его в кнопке **Authorize**.
+
 ## Демонстрация API
 
 В локальной демонстрационной базе создайте администратора `demo-admin@example.com` с собственным паролем. Скрипт сохраняет существующие данные и не перезаписывает пароль существующего администратора. Затем в том же терминале запустите сценарий против уже работающего API. Для запросов сценарий вызывает `curl`.
@@ -132,3 +149,4 @@ uv run --locked --with playwright python scripts/demo_ui.py --screenshots /tmp/e
 | [docs/lab5-final-demo.pptx](docs/lab5-final-demo.pptx) | Демонстрация контейнерного приложения |
 | [docs/final-project-report.docx](docs/final-project-report.docx) | Сводный отчёт о стеке, архитектуре, решениях и ходе работы |
 | [docs/final-project-presentation.pptx](docs/final-project-presentation.pptx) | Сводная презентация о стеке, архитектуре и технических решениях |
+| [docs/demo-project-presentation.pptx](docs/demo-project-presentation.pptx) | Презентация проекта на пять слайдов с демо-ролями и снимком сайта |
